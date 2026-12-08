@@ -95,7 +95,17 @@
 		} );
 
 		QUnit.on( "testEnd", function( data ) {
-			send( "testEnd", data );
+
+			// Don't pass the whole `data`: the reporter does not use it, but
+			// `send` reads the passed object recursively and `data.assertions`
+			// can contain DOM objects with throwing getters. Keep `data.errors`
+			// for failed assertion details.
+			send( "testEnd", {
+				name: data.name,
+				suiteName: data.suiteName,
+				status: data.status,
+				errors: data.errors
+			} );
 		} );
 
 		QUnit.on( "runEnd", function( data ) {
