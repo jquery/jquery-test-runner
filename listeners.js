@@ -95,16 +95,28 @@
 		} );
 
 		QUnit.on( "testEnd", function( data ) {
-			send( "testEnd", data );
+
+			// Don't pass the whole `data`: the reporter does not use it, but
+			// `send` reads the passed object recursively and `data.assertions`
+			// can contain DOM objects with throwing getters. Keep `data.errors`
+			// for failed assertion details.
+			send( "testEnd", {
+				name: data.name,
+				suiteName: data.suiteName,
+				status: data.status,
+				errors: data.errors
+			} );
 		} );
 
 		QUnit.on( "runEnd", function( data ) {
 
-			// Reduce the payload size.
-			// childSuites is large and unused.
-			data.childSuites = undefined;
-
-			var request = send( "runEnd", data );
+			// The reporter only uses the summary. Omit `data.tests` and
+			// `data.childSuites` so `send` doesn't walk the full suite tree.
+			var request = send( "runEnd", {
+				testCounts: data.testCounts,
+				runtime: data.runtime,
+				status: data.status
+			} );
 			request.onload = function() {
 				if ( request.status === 200 && request.responseText ) {
 					try {
